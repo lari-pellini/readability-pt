@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require "json"
 require "open3"
+require "tempfile"
 require_relative "../lib/readability_pt"
 
 class ReadabilityPTTest < Minitest::Test
@@ -59,5 +61,45 @@ class ReadabilityPTTest < Minitest::Test
     out, status = Open3.capture2("ruby", bin, stdin_data: "O sol saiu. A praia está cheia.")
     assert status.success?
     assert_match(/Índice Flesch: [\d.]+ \(muito fácil\)/, out.force_encoding(Encoding::UTF_8))
+  end
+
+  def test_cli_analyses_visible_prose_in_each_format
+    plain = "Olá mundo!\n\nLeia a notícia de hoje."
+    markdown = <<~MD
+      # Olá mundo!
+
+      Leia a [notícia](https://example.org/post) de **hoje**.
+      ![legenda](foto.jpg)
+      ```ruby
+      puts "código fora do texto"
+      ```
+    MD
+    html = <<~HTML
+      <h1>Ol&#225; mundo!</h1><p>Leia a <a href="post">notícia</a> de <b>hoje</b>.</p>
+      <img alt="legenda" src="foto.jpg"><pre><code>código fora do texto</code></pre>
+      <script>ignore este script</script>
+    HTML
+    expected = cli_result(plain)
+    assert_equal expected, cli_result(plain, "--format", "txt")
+    assert_equal expected, cli_result(markdown, "--format", "md")
+    assert_equal expected, cli_result(html, "--format", "html")
+  end
+
+  def test_cli_reads_a_markdown_file_in_english
+    expected = cli_result("Hello world\n\nThe cat sat on the mat.", "--lang", "en")
+    Tempfile.create(["post", ".md"]) do |file|
+      file.write("# Hello world\nThe [cat][ref] sat on the mat.\n~~~ruby\nputs 'ignored'\n~~~\n[ref]: cat.jpg\n")
+      file.close
+      assert_equal expected, cli_result("", "--format", "md", "--lang", "en", file.path)
+    end
+  end
+
+  private
+
+  def cli_result(text, *args)
+    bin = File.expand_path("../bin/readability", __dir__)
+    out, err, status = Open3.capture3("ruby", bin, "--json", *args, stdin_data: text)
+    assert status.success?, err
+    JSON.parse(out)
   end
 end

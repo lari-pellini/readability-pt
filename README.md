@@ -27,6 +27,8 @@ Flesch PT = 248,835 − 1,015 × (palavras / frases) − 84,6 × (sílabas / pal
 
 ```bash
 bin/readability post.txt
+bin/readability --format md post.md
+bin/readability --format html --json < post.html
 echo "A fotografia de produto vende mais quando o fundo é limpo. Use luz natural." | bin/readability
 bin/readability --lang en --json article.txt
 ```
@@ -38,6 +40,11 @@ Média de palavras por frase: 5.7
 ```
 
 Frases com mais de 25 palavras são listadas para você considerar dividi-las.
+
+Por padrão, a entrada é texto simples (`--format txt`). Use `md` ou `html` para
+analisar a prosa do post, incluindo títulos e textos dos links, sem contar
+URLs dos links, imagens ou blocos de código. A extração é heurística e não
+cobre toda a sintaxe de Markdown ou HTML.
 
 Como biblioteca:
 
@@ -65,7 +72,12 @@ A small Ruby CLI and library that computes the **Flesch Reading Ease** score for
 
 ```bash
 bin/readability --lang en article.txt
+bin/readability --lang en --format md article.md
 ```
+
+`--format txt` (default) leaves the input unchanged. The `md` and `html`
+options extract prose from common blog markup in a file or stdin. They keep
+headings and link text, and skip link targets, images and code blocks.
 
 ## License
 

@@ -4,15 +4,18 @@
 require "json"
 require "optparse"
 require_relative "../lib/readability_pt"
+require_relative "../lib/readability_pt/input"
 
-options = { lang: :pt, json: false }
+options = { lang: :pt, json: false, format: "txt" }
 OptionParser.new do |opts|
-  opts.banner = "Usage: readability [--lang pt|en] [--json] [FILE]   (reads stdin when FILE is omitted)"
+  opts.banner = "Usage: readability [--format txt|md|html] [--lang pt|en] [--json] [FILE]   (reads stdin when FILE is omitted)"
+  opts.on("--format FORMAT", %w[txt md html], "Input format: txt (default), md or html") { |v| options[:format] = v }
   opts.on("-l", "--lang LANG", %w[pt en], "Text language (default: pt)") { |v| options[:lang] = v.to_sym }
   opts.on("-j", "--json", "Print JSON") { options[:json] = true }
 end.parse!
 
 text = ARGF.read.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+text = ReadabilityPT::Input.prose(text, options[:format])
 result = ReadabilityPT.analyze(text, lang: options[:lang])
 abort "No words found." if result.nil?
 
